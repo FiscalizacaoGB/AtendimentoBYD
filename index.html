@@ -1747,6 +1747,36 @@ body.perfil-byd .vistas button[data-vista="portal"] { display: none !important; 
 .sep-baixar .ic { color: var(--cor); width: 22px; height: 22px; }
 .sep-baixar b { display: block; font-size: 13px; word-break: break-word; }
 .sep-baixar small { color: var(--suave); font-size: 12px; }
+/* MODELO INCLUSÃO EXTRA */
+.mie-tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 860px) { .mie-tres { grid-template-columns: 1fr; } }
+.mie-tres .ap-drop strong { font-size: 14px; }
+.mie-info { font-size: 12px; margin-top: 6px; min-height: 16px; }
+.mie-info span { display: flex; gap: 5px; align-items: flex-start; word-break: break-word; }
+.mie-info .ic { width: 14px; height: 14px; flex: 0 0 auto; }
+.mie-info .ok { color: var(--texto); }
+.mie-info .ok .ic { color: var(--verde); }
+.mie-info .erro { color: var(--vermelho); }
+.mie-info .mie-lendo { color: var(--suave); }
+.mie-detalhe { margin-top: 12px; border: 1px solid var(--borda); border-radius: 12px; padding: 8px 12px; background: #fff; }
+.mie-detalhe summary { cursor: pointer; font-weight: bold; font-size: 13px; color: var(--azul); }
+.mie-maps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 10px; }
+.mie-map h5 { margin: 0 0 6px; font-size: 13px; }
+.mie-map label { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 6px; align-items: center; font-size: 12px; margin-bottom: 4px; }
+.mie-map label span { color: var(--suave); word-break: break-word; }
+.mie-map select { font-size: 12px; padding: 4px 6px; border: 1px solid var(--borda); border-radius: 8px; background: #fff; min-width: 0; }
+.mie-map small { color: var(--suave); font-size: 11px; }
+.mie-map-modelo { grid-column: 1 / -1; }
+.mie-map-modelo label { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); max-width: 640px; }
+.mie-check { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
+.mie-check li { display: flex; gap: 6px; align-items: flex-start; }
+.mie-check li .ic { width: 15px; height: 15px; flex: 0 0 auto; margin-top: 1px; }
+.mie-check li.ok .ic { color: var(--verde); }
+.mie-check li.erro { color: #b45309; font-weight: bold; }
+.mie-lista summary { cursor: pointer; list-style: none; }
+.mie-lista summary h4 { display: inline; }
+.mie-lista summary h4::after { content: " · clique para ver"; font-weight: normal; text-transform: none; letter-spacing: 0; color: var(--azul-claro); }
+.mie-lista[open] summary h4::after { content: ""; }
 .modal-botoes { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 12px; }
 .modal-botoes .btn-sec { background: var(--cinza); color: var(--texto); }
 .modal-botoes .btn-ok { background: var(--verde); font-weight: bold; }
@@ -2078,6 +2108,46 @@ header .direita.hidden ~ #seletorIdioma { margin-left: auto; }
         <button class="ap-btn" id="sepBtn" onclick="sepClicouSeparar()" disabled><i data-ic="checks"></i><span>Separar</span></button>
         <div id="sepCasos"></div>
         <div id="sepResultado"></div>
+      </div>
+    </section>
+
+    <!-- MODELO INCLUSÃO EXTRA: cadastro + planilha-modelo + lista de turno -> modelo preenchido (tudo no navegador) -->
+    <section class="lista-painel sep-bloco" id="mieBloco">
+      <div class="lista-topo">
+        <h3><i data-ic="file"></i>Modelo inclusão extra</h3>
+        <p class="ap-sub">Envie as três planilhas. O painel cruza os nomes da <b>lista de turno</b> com o <b>cadastro</b> e preenche a <b>planilha-modelo</b>
+          só com quem tem coordenada exata: nome com " (E)", telefone só com dígitos (também na Obs. 1), ID na Obs. 2, e-mail, turno e coordenada no formato
+          <b>-00.00000, -00.00000</b>. O arquivo sai com a estrutura do modelo, em Arial 12. Nada é inventado: quem não for confirmado fica de fora e aparece no relatório.</p>
+      </div>
+      <div class="ap-corpo">
+        <div class="mie-tres">
+          <div>
+            <label class="ap-drop" id="mieDrop_cad" for="mieArq_cad" ondragover="mieArrastar(event,'cad',true)" ondragleave="mieArrastar(event,'cad',false)" ondrop="mieSoltar(event,'cad')">
+              <i data-ic="database"></i><strong>1. Cadastro</strong><small>nome, telefone, ID, e-mail, turno e coordenadas</small>
+            </label>
+            <input type="file" id="mieArq_cad" class="hidden" accept=".xlsx,.xls,.csv" onchange="mieEscolheu('cad', this.files[0])">
+            <div class="mie-info" id="mieInfo_cad"></div>
+          </div>
+          <div>
+            <label class="ap-drop" id="mieDrop_modelo" for="mieArq_modelo" ondragover="mieArrastar(event,'modelo',true)" ondragleave="mieArrastar(event,'modelo',false)" ondrop="mieSoltar(event,'modelo')">
+              <i data-ic="file"></i><strong>2. Planilha-modelo</strong><small>.xlsx que vai ser preenchido</small>
+            </label>
+            <input type="file" id="mieArq_modelo" class="hidden" accept=".xlsx" onchange="mieEscolheu('modelo', this.files[0])">
+            <div class="mie-info" id="mieInfo_modelo"></div>
+          </div>
+          <div>
+            <label class="ap-drop" id="mieDrop_turno" for="mieArq_turno" ondragover="mieArrastar(event,'turno',true)" ondragleave="mieArrastar(event,'turno',false)" ondrop="mieSoltar(event,'turno')">
+              <i data-ic="user"></i><strong>3. Lista de turno</strong><small>nomes de quem deve entrar</small>
+            </label>
+            <input type="file" id="mieArq_turno" class="hidden" accept=".xlsx,.xls,.csv" onchange="mieEscolheu('turno', this.files[0])">
+            <div class="mie-info" id="mieInfo_turno"></div>
+          </div>
+        </div>
+        <div id="mieColunas"></div>
+        <div id="mieAviso"></div>
+        <button class="ap-btn" id="mieBtn" onclick="mieCruzarClicou()" disabled><i data-ic="checks"></i><span>Cruzar e gerar o modelo</span></button>
+        <div id="mieCasos"></div>
+        <div id="mieResultado"></div>
       </div>
     </section>
   </div>
@@ -5201,6 +5271,740 @@ function sepSoltar(ev) {
   document.getElementById("sepDrop").classList.remove("arrastando");
   const f = ev.dataTransfer && ev.dataTransfer.files[0];
   if (f) sepEscolheu(f);
+}
+
+/* ================= MODELO INCLUSÃO EXTRA =================
+   A equipe envia 3 planilhas e o painel devolve o modelo preenchido, sem passar pelo servidor (tudo no navegador):
+   1. Cadastro: nome, telefone, turno, ID, e-mail e COORDENADAS de cada colaborador (referência dos dados).
+   2. Planilha-modelo: o arquivo que sai preenchido (abas, cabeçalho, ordem das colunas e formatação ficam).
+   3. Lista de turno: quem deve entrar na lista.
+   Regras (prompt "Cruzamento de planilhas e preenchimento do modelo de passageiros"):
+   - entra só quem está na lista de turno, foi achado no cadastro com segurança e tem coordenada exata;
+   - nome + " (E)"; telefone só com dígitos, sem o 55 do início; Obs. 1 = telefone; Obs. 2 = ID; e-mail e turno como no cadastro;
+   - coordenada "-00.00000, -00.00000" (latitude, longitude, 5 casas); nada é inventado ou estimado;
+   - nome diferente (acento, erro de digitação) só entra se o telefone ou o ID confirmar, ou se o operador confirmar na tela;
+   - fonte Arial 12 em toda a planilha. O .xlsx é editado direto no XML (JSZip), como no "Separar formulário". */
+const MIE_MIN_CASAS = 5;          // coordenada com menos casas decimais que isso = aproximada (fica de fora)
+const MIE_LINHAS_CAB = 20;        // procura o cabeçalho até esta linha
+const MIE_NS_XML = "http://www.w3.org/XML/1998/namespace";
+
+let mieArq = { cad: null, modelo: null, turno: null };
+let mieAnalise = null;
+let mieUrls = [];
+
+/* campos que o painel reconhece pelo cabeçalho (comparado sem acento e em maiúsculas) */
+const MIE_RECONHECE = {
+  nome:  c => /^(NOME|NAME|EMPLOYEE NAME|COLABORADOR|FUNCIONARIO|PASSAGEIRO)\b/.test(c) || /\bNOME (DO |DA )?(PASSAGEIRO|COLABORADOR|FUNCIONARIO|COMPLETO)\b/.test(c),
+  tel:   c => /TELEFONE|CELULAR|\bFONE\b|WHATS|PHONE|\bCONTATO\b/.test(c) && !/^OBS/.test(c),
+  id:    c => /^ID\b|\bGLOBAL ID\b|EMPLOYEE ID|MATRICULA|CRACHA/.test(c) && !/IDENTIDADE/.test(c),
+  email: c => /E-?MAIL/.test(c),
+  turno: c => /TURNO|SHIFT|ESCALA/.test(c),
+  coord: c => /COORD/.test(c),
+  lat:   c => /^LAT/.test(c),
+  lon:   c => /^(LONG|LON\b|LNG)/.test(c),
+  obs1:  c => /^OBS(ERVACAO|ERVACOES)?\.?\s*0?1\b/.test(c),
+  obs2:  c => /^OBS(ERVACAO|ERVACOES)?\.?\s*0?2\b/.test(c)
+};
+const MIE_ROTULO = { nome: "Nome", tel: "Telefone", id: "ID", email: "E-mail", turno: "Turno", coord: "Coordenadas (lat, long)", lat: "Latitude", lon: "Longitude" };
+/* o que pode ir em cada coluna do modelo */
+const MIE_SAIDA = [
+  ["", "(não mexer / deixar vazio)"], ["nome", "Nome + (E)"], ["tel", "Telefone (só dígitos)"], ["id", "ID"],
+  ["email", "E-mail"], ["turno", "Turno"], ["coord", "Coordenadas (-00.00000, -00.00000)"], ["lat", "Latitude (5 casas)"], ["lon", "Longitude (5 casas)"]
+];
+
+/* ---------- utilidades ---------- */
+function mieCab(t) { return sepChave(t).replace(/[_:*]+/g, " ").replace(/\s+/g, " ").trim(); }
+function mieTxt(v) {
+  if (v == null) return "";
+  if (typeof v === "number") return Number.isInteger(v) ? String(v) : String(v);
+  return String(v).replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
+}
+/* telefone: só dígitos, sem o 55 do início; com mais de um número na célula, fica o primeiro */
+function mieFone(v) {
+  let s = typeof v === "number" ? String(Math.round(v)) : String(v == null ? "" : v).replace(/^(\+?\d[\d\-\s]*)\.0+$/, "$1");
+  const pedacos = s.split(/[\/;|]| ou |\be\b/i).map(p => p.replace(/\D/g, "")).filter(p => p.length >= 8);
+  let d = pedacos[0] || "";
+  if (d.length >= 12 && d.indexOf("55") === 0) d = d.slice(2);
+  return d;
+}
+function mieId(v) {
+  if (typeof v === "number") return Number.isInteger(v) ? String(v) : String(v);
+  return String(v == null ? "" : v).trim().replace(/\.0+$/, "");
+}
+function mieEmail(v) {
+  const m = String(v == null ? "" : v).trim().match(/^[^\s@,;]+@[^\s@,;]+\.[a-z]{2,}$/i);
+  return m ? m[0].toLowerCase() : "";
+}
+/* número decimal em texto -> 5 casas, arredondando pelo texto (sem erro de ponto flutuante) */
+function mieArred(txt, casas) {
+  const m = String(txt).match(/^([+-]?)(\d+)(?:\.(\d+))?$/);
+  if (!m) return null;
+  const sinal = m[1] === "-" ? "-" : "";
+  let frac = (m[3] || "").padEnd(casas + 1, "0");
+  const digs = (m[2] + frac.slice(0, casas)).split("").map(Number);
+  if (Number(frac.charAt(casas)) >= 5) {
+    let i = digs.length - 1;
+    while (i >= 0) { if (digs[i] === 9) { digs[i] = 0; i--; } else { digs[i]++; break; } }
+    if (i < 0) digs.unshift(1);
+  }
+  const s = digs.join("");
+  const int = s.slice(0, s.length - casas).replace(/^0+(?=\d)/, "");
+  const res = int + "." + s.slice(s.length - casas);
+  return (sinal && /[1-9]/.test(res) ? "-" : "") + res;
+}
+/* um número de coordenada (célula numérica ou texto com ponto ou vírgula) */
+function mieNumero(v) {
+  if (typeof v === "number") {
+    if (!isFinite(v)) return null;
+    let s = String(v);
+    if (/e/i.test(s)) s = v.toFixed(10).replace(/0+$/, "");
+    return { txt: s, num: v, casas: (s.split(".")[1] || "").length };
+  }
+  const s = String(v == null ? "" : v).trim().replace(/\s+/g, "").replace(",", ".");
+  if (!/^[+-]?\d{1,3}(\.\d+)?$/.test(s)) return null;
+  return { txt: s.replace(/^\+/, ""), num: Number(s), casas: (s.split(".")[1] || "").length };
+}
+/* confere a coordenada: devolve { ok, txt, lat, lon } ou { ok:false, motivo } */
+function mieCoordenada(coordV, latV, lonV, marcaV) {
+  const marca = mieCab(marcaV || "");
+  const bruto = [coordV, latV, lonV].map(x => mieTxt(x)).join(" ");
+  if (!bruto.trim()) return { ok: false, motivo: "sem coordenadas" };
+  if (/APROX|ESTIM|CERCA|MEDIA|CENTRO DO BAIRRO|CENTRO DA CIDADE/.test(mieCab(bruto) + " " + marca) || /~/.test(bruto))
+    return { ok: false, motivo: "coordenada marcada como aproximada/estimada" };
+  let la, lo;
+  if (mieTxt(coordV)) {
+    if (typeof coordV === "number") return { ok: false, motivo: "coordenada incompleta (só um número)" };
+    const nums = String(coordV).match(/[+-]?\d{1,3}(?:[.,]\d+)?/g) || [];
+    if (nums.length !== 2) return { ok: false, motivo: "coordenada em formato não reconhecido (" + mieTxt(coordV) + ")" };
+    la = mieNumero(nums[0]); lo = mieNumero(nums[1]);
+  } else {
+    la = mieNumero(latV); lo = mieNumero(lonV);
+  }
+  if (!la || !lo) return { ok: false, motivo: "coordenada incompleta ou inválida (" + bruto.trim() + ")" };
+  const dentro = (a, b) => a.num >= -34 && a.num <= 6 && b.num >= -74 && b.num <= -28;
+  if (!dentro(la, lo)) {
+    if (dentro(lo, la)) return { ok: false, motivo: "latitude e longitude parecem invertidas (" + la.txt + ", " + lo.txt + ")" };
+    return { ok: false, motivo: "coordenada fora do Brasil ou inválida (" + la.txt + ", " + lo.txt + ")" };
+  }
+  if (la.casas < MIE_MIN_CASAS || lo.casas < MIE_MIN_CASAS)
+    return { ok: false, motivo: "coordenada aproximada: menos de " + MIE_MIN_CASAS + " casas decimais (" + la.txt + ", " + lo.txt + ")" };
+  const lat = mieArred(la.txt, 5), lon = mieArred(lo.txt, 5);
+  return { ok: true, lat, lon, txt: lat + ", " + lon };
+}
+
+/* ---------- leitura das planilhas de dados (cadastro e lista de turno) ---------- */
+function mieAcharCabecalho(m, exigir) {
+  let melhor = null;
+  for (let i = 0; i < Math.min(m.length, MIE_LINHAS_CAB); i++) {
+    const cols = {};
+    (m[i] || []).forEach((v, j) => {
+      const c = mieCab(mieTxt(v));
+      if (!c) return;
+      Object.keys(MIE_RECONHECE).forEach(k => { if (cols[k] == null && MIE_RECONHECE[k](c)) cols[k] = j; });
+    });
+    if (exigir.some(k => cols[k] == null)) continue;
+    const nota = Object.keys(cols).length;
+    if (!melhor || nota > melhor.nota) melhor = { linha: i, cols, nota };
+  }
+  return melhor;
+}
+/* lista sem cabeçalho: a coluna com mais textos de 2+ palavras vira o nome */
+function mieSemCabecalho(m) {
+  const cont = {};
+  m.slice(0, 300).forEach(r => (r || []).forEach((v, j) => {
+    if (typeof v === "string" && /^[A-Za-zÀ-ÿ'.]+(\s+[A-Za-zÀ-ÿ'.()]+)+$/.test(v.trim())) cont[j] = (cont[j] || 0) + 1;
+  }));
+  const j = Object.keys(cont).sort((a, b) => cont[b] - cont[a])[0];
+  return j == null ? null : { linha: -1, cols: { nome: Number(j) }, nota: 0, semCab: true };
+}
+async function mieLerDados(file, tipo) {
+  await apCarregarXlsx();
+  const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
+  const exigir = tipo === "cad" ? ["nome"] : ["nome"];
+  let melhor = null;
+  for (const aba of wb.SheetNames) {
+    const m = XLSX.utils.sheet_to_json(wb.Sheets[aba], { header: 1, raw: true, defval: "" });
+    if (!m.length) continue;
+    let cab = mieAcharCabecalho(m, exigir);
+    if (!cab && tipo === "turno") cab = mieSemCabecalho(m);
+    if (!cab) continue;
+    const linhas = m.slice(cab.linha + 1).map((r, i) => ({ r: cab.linha + 2 + i, v: r })).filter(x => mieTxt(x.v[cab.cols.nome]));
+    const nota = cab.nota * 100000 + linhas.length;
+    if (!melhor || nota > melhor.nota) {
+      const largura = Math.max(...m.slice(0, cab.linha + 50).map(r => (r || []).length), 0);
+      const titulos = [];
+      for (let j = 0; j < largura; j++) titulos[j] = cab.linha >= 0 ? mieTxt(m[cab.linha][j]) : "";
+      melhor = { aba, cab: cab.linha, cols: Object.assign({}, cab.cols), titulos, linhas, nota, semCab: !!cab.semCab };
+    }
+  }
+  if (!melhor) throw new Error(tipo === "cad"
+    ? 'Não achei, nas ' + MIE_LINHAS_CAB + ' primeiras linhas de nenhuma aba, um cabeçalho com a coluna de nome.'
+    : "Não achei a coluna de nomes em nenhuma aba.");
+  if (!melhor.linhas.length) throw new Error('A aba "' + melhor.aba + '" não tem nenhum nome preenchido.');
+  // coluna que diz se a coordenada é exata/aproximada (se houver)
+  const jm = melhor.titulos.findIndex(t => /PRECIS|EXATID|STATUS (DA )?COORD|TIPO (DA )?COORD|COORD.*(STATUS|TIPO|ORIGEM)/.test(mieCab(t)));
+  if (jm >= 0) melhor.cols.marca = jm;
+  return Object.assign(melhor, { arquivo: file.name });
+}
+
+/* ---------- leitura da planilha-modelo (XML, para preservar a formatação) ---------- */
+async function mieLerModelo(file) {
+  await sepCarregarZip();
+  const buf = await file.arrayBuffer();
+  const zip = await JSZip.loadAsync(buf);
+  if (!zip.file("xl/workbook.xml")) throw new Error("A planilha-modelo precisa ser um .xlsx.");
+  const ss = [];
+  if (zip.file("xl/sharedStrings.xml")) {
+    const d = sepXml(await zip.file("xl/sharedStrings.xml").async("string"));
+    [...d.getElementsByTagName("si")].forEach(si => {
+      let t = "";
+      [...si.getElementsByTagName("t")].forEach(x => { if (!x.closest || !x.closest("rPh")) t += x.textContent; });
+      ss.push(t);
+    });
+  }
+  const wb = sepXml(await zip.file("xl/workbook.xml").async("string"));
+  const wbRels = sepXml(await zip.file("xl/_rels/workbook.xml.rels").async("string"));
+  const alvoDe = {};
+  [...wbRels.getElementsByTagName("Relationship")].forEach(r => { alvoDe[r.getAttribute("Id")] = sepCaminho("xl/workbook.xml", r.getAttribute("Target")); });
+  const abas = [...wb.getElementsByTagName("sheet")].map((s, i) => ({
+    nome: s.getAttribute("name"), indice: i, caminho: alvoDe[s.getAttributeNS(SEP_NS_REL, "id") || s.getAttribute("r:id")]
+  })).filter(a => a.caminho && zip.file(a.caminho));
+  const valor = c => {
+    const t = c.getAttribute("t");
+    if (t === "inlineStr") return [...c.getElementsByTagName("t")].map(x => x.textContent).join("");
+    const v = c.getElementsByTagName("v")[0];
+    if (!v) return "";
+    return t === "s" ? (ss[Number(v.textContent)] || "") : v.textContent;
+  };
+  let melhor = null;
+  for (const aba of abas) {
+    const doc = sepXml(await zip.file(aba.caminho).async("string"));
+    let ultimo = 0;
+    const linhas = [...doc.getElementsByTagName("row")].map(r => { const n = Number(r.getAttribute("r")) || ultimo + 1; ultimo = n; return { n, el: r }; });
+    const celulas = el => {
+      const cel = {};
+      let uc = 0;
+      [...el.getElementsByTagName("c")].forEach(c => {
+        const ref = sepRef(c.getAttribute("r") || "");
+        const col = ref ? ref.col : uc + 1;
+        uc = col;
+        cel[col] = { v: valor(c), s: c.getAttribute("s") };
+      });
+      return cel;
+    };
+    for (const { n, el } of linhas.filter(x => x.n <= MIE_LINHAS_CAB)) {
+      const cel = celulas(el);
+      const titulos = {};
+      Object.keys(cel).forEach(k => { const t = mieTxt(cel[k].v); if (t) titulos[k] = t; });
+      const achou = {};
+      Object.keys(titulos).forEach(k => {
+        const c = mieCab(titulos[k]);
+        Object.keys(MIE_RECONHECE).forEach(f => { if (achou[f] == null && MIE_RECONHECE[f](c)) achou[f] = Number(k); });
+      });
+      if (achou.nome == null) continue;
+      const nota = Object.keys(achou).length;
+      if (melhor && nota <= melhor.nota) break;
+      const dados = linhas.filter(x => x.n > n && Object.values(celulas(x.el)).some(c => mieTxt(c.v)));
+      // estilo de cada coluna: da 1ª linha abaixo do cabeçalho (se existir) ou da largura de coluna (<col style>)
+      const estilo = {};
+      const prox = linhas.find(x => x.n === n + 1);
+      if (prox) Object.entries(celulas(prox.el)).forEach(([k, c]) => { if (c.s != null) estilo[k] = c.s; });
+      [...doc.getElementsByTagName("col")].forEach(c => {
+        const st = c.getAttribute("style");
+        if (st == null) return;
+        for (let k = Number(c.getAttribute("min")); k <= Number(c.getAttribute("max")); k++) if (estilo[k] == null) estilo[k] = st;
+      });
+      melhor = { aba, cab: n, titulos, achou, nota, dadosExistentes: dados.length, estilo };
+      break;
+    }
+  }
+  if (!melhor) throw new Error('Não achei, nas ' + MIE_LINHAS_CAB + ' primeiras linhas de nenhuma aba do modelo, um cabeçalho com a coluna de nome.');
+  // o que vai em cada coluna do modelo (padrão pelo nome do cabeçalho)
+  const destino = {};
+  Object.keys(melhor.titulos).forEach(k => {
+    const c = mieCab(melhor.titulos[k]);
+    const f = ["obs1", "obs2", "nome", "email", "turno", "coord", "lat", "lon", "tel", "id"].find(x => MIE_RECONHECE[x](c));
+    destino[k] = f === "obs1" ? "tel" : f === "obs2" ? "id" : (f || "");
+  });
+  return Object.assign(melhor, { buf, destino, arquivo: file.name, base: file.name.replace(/\.xlsx$/i, "") });
+}
+
+/* ---------- cruzamento ---------- */
+function mieCruzar() {
+  const cad = mieArq.cad, tur = mieArq.turno, C = cad.cols, T = tur.cols;
+  const pega = (r, j) => j == null ? "" : r[j];
+  const lista = cad.linhas.map(x => {
+    const nome = mieTxt(pega(x.v, C.nome));
+    const k = sepChave(sepLimpar(nome));
+    const w = k.split(" ");
+    return {
+      r: x.r, nome, k, prim: w[0], tel: mieFone(pega(x.v, C.tel)), id: mieId(pega(x.v, C.id)),
+      emailBruto: mieTxt(pega(x.v, C.email)), email: mieEmail(pega(x.v, C.email)), turno: mieTxt(pega(x.v, C.turno)),
+      coord: mieCoordenada(pega(x.v, C.coord), pega(x.v, C.lat), pega(x.v, C.lon), pega(x.v, C.marca)), v: x.v
+    };
+  }).filter(p => p.k);
+  const indice = campo => lista.reduce((m, p) => { if (p[campo]) (m[p[campo]] = m[p[campo]] || []).push(p); return m; }, {});
+  const porK = indice("k"), porId = indice("id"), porTel = indice("tel");
+  /* registros repetidos do mesmo colaborador (mesmo ID, ou mesmo telefone sem ID diferente) contam como um só */
+  const mesmaPessoa = (a, b) => (a.id && b.id) ? a.id === b.id : (a.tel && b.tel && a.tel === b.tel);
+  const unico = arr => {
+    if (!arr || !arr.length) return null;
+    return arr.every(p => mesmaPessoa(p, arr[0])) ? (arr.find(p => p.coord.ok) || arr[0]) : null;
+  };
+
+  const resultado = { auto: [], casos: [], fora: [], repetidosTurno: [] };
+  const vistos = new Set();
+  tur.linhas.forEach(x => {
+    const nome = mieTxt(pega(x.v, T.nome));
+    const k = sepChave(sepLimpar(nome));
+    if (!k) return;
+    const id = mieId(pega(x.v, T.id)), tel = mieFone(pega(x.v, T.tel));
+    const chaveTurno = id || k;
+    if (vistos.has(chaveTurno)) { resultado.repetidosTurno.push({ r: x.r, nome }); return; }
+    vistos.add(chaveTurno);
+    const t = { r: x.r, nome, k, id, tel };
+
+    // 1) pelo ID da lista de turno, se houver
+    if (id && porId[id]) {
+      const p = unico(porId[id]);
+      if (p && (p.k === k || sepParecido(k, p.k))) return resultado.auto.push({ t, p, como: p.k === k ? "nome e ID iguais" : "ID igual e nome parecido" });
+      if (p) return resultado.casos.push({ t, p, motivo: "ID igual, mas o nome está diferente", marcado: false });
+    }
+    // 2) nome igual (sem acento/maiúscula/espaço duplo)
+    const iguais = porK[k];
+    if (iguais) {
+      let p = unico(iguais);
+      if (!p && (id || tel)) p = unico(iguais.filter(c => (id && c.id === id) || (tel && c.tel === tel)));
+      if (p) {
+        if (id && p.id && p.id !== id) return resultado.casos.push({ t, p, motivo: "nome igual, mas o ID é diferente", marcado: false });
+        return resultado.auto.push({ t, p, como: "nome igual" });
+      }
+      return resultado.fora.push({ t, motivo: "nome aparece " + iguais.length + " vezes no cadastro com dados diferentes (não dá para saber qual é)", cands: iguais });
+    }
+    // 3) nome parecido: só entra sozinho se o telefone ou o ID confirmar
+    const parecidos = lista.filter(c => sepParecido(k, c.k));
+    const confirmados = parecidos.filter(c => (id && c.id === id) || (tel && c.tel === tel));
+    const pc = unico(confirmados);
+    if (pc) return resultado.auto.push({ t, p: pc, como: "nome parecido e " + (id && pc.id === id ? "ID" : "telefone") + " igual" });
+    const p = unico(parecidos);
+    if (p) {
+      const w1 = k.split(" "), w2 = p.k.split(" ");
+      const forte = sepSemelhanca(k, p.k) >= 0.9 && w1[0] === w2[0] && w1[w1.length - 1] === w2[w2.length - 1] && !(id && p.id && id !== p.id);
+      return resultado.casos.push({ t, p, motivo: "nome parecido, sem telefone/ID para confirmar", marcado: forte });
+    }
+    if (parecidos.length) return resultado.fora.push({ t, motivo: "nome parecido com " + parecidos.length + " pessoas do cadastro (não dá para confirmar qual)", cands: parecidos });
+    resultado.fora.push({ t, motivo: "não encontrado no cadastro" });
+  });
+  return resultado;
+}
+
+/* aplica as confirmações do operador e separa quem entra */
+function mieMontar(marcados) {
+  const a = mieAnalise;
+  const entram = [], semCoord = [], naoConfirmados = [], repetidos = [];
+  const usados = new Map();
+  const pares = a.auto.concat(a.casos.filter((c, i) => marcados.has(i)).map(c => Object.assign({}, c, { como: "confirmado pelo operador (" + c.motivo + ")" })));
+  a.casos.forEach((c, i) => { if (!marcados.has(i)) naoConfirmados.push({ t: c.t, motivo: "correspondência não confirmada: " + c.motivo + " (cadastro: " + c.p.nome + ")" }); });
+  a.fora.forEach(f => naoConfirmados.push(f));
+  pares.sort((x, y) => x.t.r - y.t.r).forEach(par => {
+    const p = par.p;
+    const chave = p.id || p.k;
+    if (usados.has(chave)) { repetidos.push({ t: par.t, motivo: "mesma pessoa da linha " + usados.get(chave) + " da lista de turno" }); return; }
+    if (!p.coord.ok) { semCoord.push({ t: par.t, p, motivo: p.coord.motivo }); return; }
+    usados.set(chave, par.t.r);
+    entram.push(par);
+  });
+  a.repetidosTurno.forEach(d => repetidos.push({ t: d, motivo: "nome repetido na lista de turno" }));
+  return { entram, semCoord, naoConfirmados, repetidos };
+}
+
+/* valor de saída de cada coluna para uma pessoa */
+function mieValor(campo, p) {
+  if (!campo) return null;
+  if (campo === "nome") return /\(E\)\s*$/i.test(p.nome) ? p.nome.replace(/\s*\(E\)\s*$/i, " (E)") : p.nome + " (E)";
+  if (campo === "tel") return p.tel;
+  if (campo === "id") return p.id;
+  if (campo === "email") return p.email;
+  if (campo === "turno") return p.turno;
+  if (campo === "coord") return p.coord.txt;
+  if (campo === "lat") return p.coord.lat;
+  if (campo === "lon") return p.coord.lon;
+  if (campo.indexOf("cad:") === 0) return mieTxt(p.v[Number(campo.slice(4))]);
+  return null;
+}
+
+/* ---------- gravação do modelo preenchido ---------- */
+async function mieGerarArquivo(modelo, pessoas) {
+  const zip = await JSZip.loadAsync(modelo.buf);
+  const caminho = modelo.aba.caminho;
+  const doc = sepXml(await zip.file(caminho).async("string"));
+  const tirar = el => el && el.parentNode && el.parentNode.removeChild(el);
+  const CAB = modelo.cab, ULT = CAB + Math.max(pessoas.length, 1);
+
+  // tira as linhas de dados que o modelo já tinha e escreve as novas logo abaixo do cabeçalho
+  let sd = doc.getElementsByTagName("sheetData")[0];
+  if (!sd) { sd = doc.createElementNS(SEP_NS, "sheetData"); doc.documentElement.appendChild(sd); }
+  let ultimo = 0;
+  [...sd.getElementsByTagName("row")].forEach(r => { const n = Number(r.getAttribute("r")) || ultimo + 1; ultimo = n; if (n > CAB) tirar(r); });
+  const colunas = Object.keys(modelo.destino).map(Number).filter(k => modelo.destino[k]).sort((a, b) => a - b);
+  pessoas.forEach((p, i) => {
+    const nn = CAB + 1 + i;
+    const row = doc.createElementNS(SEP_NS, "row");
+    row.setAttribute("r", nn);
+    colunas.forEach(k => {
+      const val = mieValor(modelo.destino[k], p);
+      const st = modelo.estilo[k];
+      if ((val == null || val === "") && st == null) return;
+      const c = doc.createElementNS(SEP_NS, "c");
+      c.setAttribute("r", sepColLetra(k) + nn);
+      if (st != null) c.setAttribute("s", st);
+      if (val != null && val !== "") {
+        c.setAttribute("t", "inlineStr");
+        const is = doc.createElementNS(SEP_NS, "is"), t = doc.createElementNS(SEP_NS, "t");
+        t.textContent = String(val);
+        if (/^\s|\s$/.test(t.textContent)) t.setAttributeNS(MIE_NS_XML, "xml:space", "preserve");
+        is.appendChild(t);
+        c.appendChild(is);
+      }
+      row.appendChild(c);
+    });
+    sd.appendChild(row);
+  });
+
+  // mesclas e links que estavam nas linhas de dados antigas saem
+  const abaixo = ref => { const r = sepRef(String(ref || "").split(":")[0]); return r && r.row > CAB; };
+  [...doc.getElementsByTagName("mergeCell")].forEach(mc => { if (abaixo(mc.getAttribute("ref"))) tirar(mc); });
+  [...doc.getElementsByTagName("hyperlink")].forEach(h => { if (abaixo(h.getAttribute("ref"))) tirar(h); });
+  [...doc.getElementsByTagName("mergeCells")].forEach(el => { const n = el.getElementsByTagName("mergeCell").length; if (!n) tirar(el); else el.setAttribute("count", n); });
+  [...doc.getElementsByTagName("hyperlinks")].forEach(el => { if (!el.getElementsByTagName("hyperlink").length) tirar(el); });
+  const ateUltima = txt => {
+    const [a, b] = String(txt || "").split(":");
+    const ra = sepRef(a), rb = sepRef(b || a);
+    if (!ra || !rb) return txt;
+    return sepColLetra(ra.col) + ra.row + ":" + sepColLetra(rb.col) + Math.max(ra.row, ULT);
+  };
+  [...doc.getElementsByTagName("autoFilter")].forEach(af => af.setAttribute("ref", ateUltima(af.getAttribute("ref"))));
+  [...doc.getElementsByTagName("dimension")].forEach(d => d.setAttribute("ref", ateUltima(d.getAttribute("ref"))));
+  [...doc.getElementsByTagName("selection")].forEach(s => {
+    const ac = sepRef(s.getAttribute("activeCell") || "");
+    if (ac && ac.row > CAB) { s.setAttribute("activeCell", "A1"); s.setAttribute("sqref", "A1"); }
+  });
+  zip.file(caminho, sepTexto(doc));
+
+  // tabelas (Excel) da aba vão até a última linha
+  const rels = await sepRels(zip, caminho);
+  if (rels) {
+    for (const r of [...rels.doc.getElementsByTagName("Relationship")]) {
+      if (!/\/table$/.test(r.getAttribute("Type") || "")) continue;
+      const tp = sepCaminho(caminho, r.getAttribute("Target"));
+      if (!zip.file(tp)) continue;
+      const td = sepXml(await zip.file(tp).async("string"));
+      const t = td.documentElement;
+      if (t.getAttribute("ref")) t.setAttribute("ref", ateUltima(t.getAttribute("ref")));
+      [...td.getElementsByTagName("autoFilter")].forEach(af => af.setAttribute("ref", ateUltima(af.getAttribute("ref"))));
+      zip.file(tp, sepTexto(td));
+    }
+  }
+  // filtro salvo no nome _FilterDatabase
+  const wb = sepXml(await zip.file("xl/workbook.xml").async("string"));
+  let mudouWb = false;
+  [...wb.getElementsByTagName("definedName")].forEach(dn => {
+    if (dn.getAttribute("name") !== "_xlnm._FilterDatabase" || Number(dn.getAttribute("localSheetId")) !== modelo.aba.indice) return;
+    const m = dn.textContent.match(/^(.*!)\$([A-Z]+)\$(\d+):\$([A-Z]+)\$(\d+)$/);
+    if (!m) return;
+    dn.textContent = m[1] + "$" + m[2] + "$" + m[3] + ":$" + m[4] + "$" + Math.max(Number(m[3]), ULT);
+    mudouWb = true;
+  });
+  if (mudouWb) zip.file("xl/workbook.xml", sepTexto(wb));
+
+  // Arial 12 em toda a planilha: todas as fontes do estilo (negrito, cor etc. ficam)
+  const ORDEM = ["b", "i", "strike", "condense", "extend", "outline", "shadow", "u", "vertAlign", "sz", "color", "name", "family", "charset", "scheme"];
+  const arial = (font, doc2, nomeTag) => {
+    const filhos = {};
+    [...font.children].forEach(ch => { filhos[ch.localName] = ch; });
+    while (font.firstChild) font.removeChild(font.firstChild);
+    const novo = (tag, val) => { const e = doc2.createElementNS(SEP_NS, tag); e.setAttribute("val", val); return e; };
+    ORDEM.forEach(tag => {
+      if (tag === "sz") font.appendChild(novo("sz", "12"));
+      else if (tag === "name") font.appendChild(novo(nomeTag, "Arial"));
+      else if (tag === "family") font.appendChild(novo("family", "2"));
+      else if (tag === "scheme" || tag === "charset") return;
+      else if (filhos[tag]) font.appendChild(filhos[tag]);
+    });
+  };
+  if (zip.file("xl/styles.xml")) {
+    const st = sepXml(await zip.file("xl/styles.xml").async("string"));
+    const fonts = st.getElementsByTagName("fonts")[0];
+    if (fonts) [...fonts.children].filter(f => f.localName === "font").forEach(f => arial(f, st, "name"));
+    zip.file("xl/styles.xml", sepTexto(st));
+  }
+  if (zip.file("xl/sharedStrings.xml")) {
+    const sx = sepXml(await zip.file("xl/sharedStrings.xml").async("string"));
+    const rprs = [...sx.getElementsByTagName("rPr")];
+    if (rprs.length) {
+      rprs.forEach(f => arial(f, sx, "rFont"));
+      zip.file("xl/sharedStrings.xml", sepTexto(sx));
+    }
+  }
+  // a cadeia de cálculo pode citar células que saíram: o Excel refaz sozinho
+  if (zip.file("xl/calcChain.xml")) {
+    zip.remove("xl/calcChain.xml");
+    const wr = sepXml(await zip.file("xl/_rels/workbook.xml.rels").async("string"));
+    [...wr.getElementsByTagName("Relationship")].forEach(r => { if (/calcChain/.test(r.getAttribute("Type") || "")) tirar(r); });
+    zip.file("xl/_rels/workbook.xml.rels", sepTexto(wr));
+    const ct = sepXml(await zip.file("[Content_Types].xml").async("string"));
+    [...ct.getElementsByTagName("Override")].forEach(o => { if (/calcChain/.test(o.getAttribute("PartName") || "")) tirar(o); });
+    zip.file("[Content_Types].xml", sepTexto(ct));
+  }
+  return zip.generateAsync({ type: "blob", compression: "DEFLATE", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+}
+
+/* reabre o arquivo gerado e confere o que foi gravado (validação antes da entrega) */
+async function mieConferir(blob, modelo, pessoas) {
+  const zip = await JSZip.loadAsync(blob);
+  const erros = [];
+  for (const nome of Object.keys(zip.files)) {
+    if (!/\.xml$|\.rels$/.test(nome)) continue;
+    const d = sepXml(await zip.file(nome).async("string"));
+    if (d.getElementsByTagName("parsererror").length) erros.push(nome);
+  }
+  const doc = sepXml(await zip.file(modelo.aba.caminho).async("string"));
+  const linhas = [...doc.getElementsByTagName("row")].filter(r => Number(r.getAttribute("r")) > modelo.cab);
+  const lido = linhas.map(r => {
+    const o = {};
+    [...r.getElementsByTagName("c")].forEach(c => { const ref = sepRef(c.getAttribute("r")); o[ref.col] = [...c.getElementsByTagName("t")].map(t => t.textContent).join(""); });
+    return o;
+  });
+  const colDe = campo => Object.keys(modelo.destino).map(Number).filter(k => modelo.destino[k] === campo);
+  const todos = (campo, teste) => colDe(campo).every(k => lido.every(o => teste(o[k] || "", o)));
+  const nomes = colDe("nome"), tels = colDe("tel"), ids = colDe("id"), coords = colDe("coord"), lats = colDe("lat"), lons = colDe("lon");
+  const chaves = pessoas.map(p => p.id || p.k);
+  return [
+    { ok: lido.length === pessoas.length, txt: "Colaboradores no arquivo: " + lido.length },
+    { ok: nomes.length > 0 && todos("nome", v => / \(E\)$/.test(v)), txt: "Todos os nomes com o sufixo (E)" },
+    { ok: tels.length > 0 && todos("tel", v => v === "" || (/^\d+$/.test(v) && !/^55\d{10,11}$/.test(v))), txt: "Telefones só com dígitos e sem o 55 (" + pessoas.filter(p => p.tel).length + " com telefone)" },
+    { ok: tels.length >= 2 ? lido.every(o => tels.every(k => (o[k] || "") === (o[tels[0]] || ""))) : tels.length === 1, txt: tels.length >= 2 ? "Telefone repetido na Obs. 1" : "Telefone em " + tels.length + " coluna(s): confira se o modelo tem a Obs. 1" },
+    { ok: ids.length > 0, txt: ids.length ? "IDs na " + ids.map(k => modelo.titulos[k]).join(", ") + " (" + pessoas.filter(p => p.id).length + " com ID)" : "Nenhuma coluna do modelo recebeu o ID" },
+    { ok: true, txt: "Turno e e-mail copiados do cadastro (" + pessoas.filter(p => p.turno).length + " com turno, " + pessoas.filter(p => p.email).length + " com e-mail)" },
+    { ok: (coords.length + lats.length) > 0 && todos("coord", v => /^-?\d+\.\d{5}, -?\d+\.\d{5}$/.test(v)) && todos("lat", v => /^-?\d+\.\d{5}$/.test(v)) && todos("lon", v => /^-?\d+\.\d{5}$/.test(v)),
+      txt: "Coordenadas em latitude, longitude com 5 casas" },
+    { ok: pessoas.every(p => p.coord.ok), txt: "Ninguém sem coordenada exata" },
+    { ok: new Set(chaves).size === chaves.length, txt: "Sem pessoas repetidas" },
+    { ok: !erros.length, txt: erros.length ? "Arquivo com XML inválido: " + erros.join(", ") : "Arquivo .xlsx válido (reaberto e conferido)" }
+  ];
+}
+
+/* ---------- tela ---------- */
+const MIE_TIPOS = {
+  cad:    { rotulo: "Cadastro (dados e coordenadas)", aceita: ".xlsx,.xls,.csv" },
+  modelo: { rotulo: "Planilha-modelo (.xlsx)", aceita: ".xlsx" },
+  turno:  { rotulo: "Lista de turno (quem entra)", aceita: ".xlsx,.xls,.csv" }
+};
+
+function mieLimparResultado() {
+  mieUrls.forEach(u => URL.revokeObjectURL(u));
+  mieUrls = [];
+  mieAnalise = null;
+  document.getElementById("mieCasos").innerHTML = "";
+  document.getElementById("mieResultado").innerHTML = "";
+}
+
+async function mieEscolheu(tipo, file) {
+  if (!file) return;
+  mieLimparResultado();
+  const drop = document.getElementById("mieDrop_" + tipo);
+  drop.classList.add("com-arquivo");
+  drop.querySelector("strong").textContent = file.name;
+  const info = document.getElementById("mieInfo_" + tipo);
+  info.innerHTML = `<span class="mie-lendo">${ic("refresh")}Lendo...</span>`;
+  mieArq[tipo] = null;
+  try {
+    mieArq[tipo] = tipo === "modelo" ? await mieLerModelo(file) : await mieLerDados(file, tipo);
+    const a = mieArq[tipo];
+    info.innerHTML = tipo === "modelo"
+      ? `<span class="ok">${ic("checkCirc")}Aba "${esc(a.aba.nome)}" · cabeçalho na linha ${a.cab}${a.dadosExistentes ? ` · ${a.dadosExistentes} linhas de exemplo serão substituídas` : ""}</span>`
+      : `<span class="ok">${ic("checkCirc")}${a.linhas.length} ${tipo === "cad" ? "cadastros" : "nomes"} · aba "${esc(a.aba)}"</span>`;
+  } catch (err) {
+    info.innerHTML = `<span class="erro">${ic("alert")}${esc(err.message)}</span>`;
+  }
+  mieDesenharColunas();
+}
+
+function mieArrastar(ev, tipo, dentro) {
+  ev.preventDefault();
+  document.getElementById("mieDrop_" + tipo).classList.toggle("arrastando", dentro);
+}
+function mieSoltar(ev, tipo) {
+  ev.preventDefault();
+  document.getElementById("mieDrop_" + tipo).classList.remove("arrastando");
+  const f = ev.dataTransfer && ev.dataTransfer.files[0];
+  if (f) mieEscolheu(tipo, f);
+}
+
+/* conferência das colunas: o painel adivinha pelo cabeçalho e o operador pode trocar */
+function mieDesenharColunas() {
+  const alvo = document.getElementById("mieColunas");
+  const { cad, modelo, turno } = mieArq;
+  const opcoesDados = (a, sel) => `<option value="">(nenhuma)</option>` + a.titulos.map((t, j) =>
+    `<option value="${j}" ${sel === j ? "selected" : ""}>${sepColLetra(j + 1)} · ${esc(t || "(sem título)")}</option>`).join("");
+  let html = "";
+  if (cad) {
+    html += `<div class="mie-map"><h5>Cadastro</h5>${["nome", "tel", "id", "email", "turno", "coord", "lat", "lon"].map(f => `
+      <label><span>${MIE_ROTULO[f]}</span><select onchange="mieTrocarColuna('cad','${f}',this.value)">${opcoesDados(cad, cad.cols[f])}</select></label>`).join("")}
+      <small>Coordenadas: use a coluna única "lat, long" <b>ou</b> Latitude + Longitude.</small></div>`;
+  }
+  if (turno) {
+    html += `<div class="mie-map"><h5>Lista de turno</h5>${["nome", "id", "tel"].map(f => `
+      <label><span>${MIE_ROTULO[f]}${f === "nome" ? "" : " (ajuda a confirmar)"}</span><select onchange="mieTrocarColuna('turno','${f}',this.value)">${turno.semCab && f !== "nome" ? `<option value="">(nenhuma)</option>` : opcoesDados(turno, turno.cols[f])}</select></label>`).join("")}</div>`;
+  }
+  if (modelo && cad) {
+    // colunas do modelo sem campo próprio: copia do cadastro a coluna de mesmo nome (ex.: "Endereço Parada" <- "Endereço")
+    modelo.mexidas = modelo.mexidas || {};
+    Object.keys(modelo.titulos).forEach(k => {
+      if (modelo.mexidas[k] || (modelo.destino[k] && modelo.destino[k].indexOf("cad:") !== 0)) return;
+      const mk = mieCab(modelo.titulos[k]);
+      let j = cad.titulos.findIndex(t => t && mieCab(t) === mk);
+      if (j < 0) j = cad.titulos.findIndex(t => { const ck = mieCab(t); return ck.length >= 4 && mk.indexOf(ck + " ") === 0; });
+      const usado = Object.values(cad.cols).indexOf(j) >= 0;
+      modelo.destino[k] = j >= 0 && !usado ? "cad:" + j : "";
+    });
+  }
+  if (modelo) {
+    const extras = cad ? cad.titulos.map((t, j) => t ? [`cad:${j}`, "Cadastro: " + t] : null).filter(Boolean) : [];
+    html += `<div class="mie-map mie-map-modelo"><h5>O que vai em cada coluna do modelo</h5>${Object.keys(modelo.titulos).map(Number).sort((a, b) => a - b).map(k => `
+      <label><span>${sepColLetra(k)} · ${esc(modelo.titulos[k])}</span><select onchange="mieArq.modelo.destino[${k}]=this.value;(mieArq.modelo.mexidas=mieArq.modelo.mexidas||{})[${k}]=1;mieLimparResultado()">${MIE_SAIDA.concat(extras).map(([v, r]) =>
+        `<option value="${v}" ${modelo.destino[k] === v ? "selected" : ""}>${esc(r)}</option>`).join("")}</select></label>`).join("")}</div>`;
+  }
+  alvo.innerHTML = html ? `<details class="mie-detalhe" ${mieFaltando().length ? "open" : ""}><summary>Conferir colunas</summary><div class="mie-maps">${html}</div></details>` : "";
+  const falta = mieFaltando();
+  const btn = document.getElementById("mieBtn");
+  btn.disabled = !(cad && modelo && turno) || falta.length > 0;
+  document.getElementById("mieAviso").innerHTML = cad && modelo && turno && falta.length ? `<div class="msg-erro">${esc(falta.join(" "))}</div>` : "";
+}
+function mieTrocarColuna(tipo, campo, v) {
+  const a = mieArq[tipo];
+  if (v === "") delete a.cols[campo]; else a.cols[campo] = Number(v);
+  mieLimparResultado();
+  mieDesenharColunas();
+}
+function mieFaltando() {
+  const { cad, modelo, turno } = mieArq, f = [];
+  if (cad && cad.cols.nome == null) f.push("Escolha a coluna de nome do cadastro.");
+  if (cad && cad.cols.coord == null && (cad.cols.lat == null || cad.cols.lon == null)) f.push("O cadastro precisa de uma coluna de coordenadas (ou Latitude e Longitude).");
+  if (turno && turno.cols.nome == null) f.push("Escolha a coluna de nome da lista de turno.");
+  if (modelo && !Object.values(modelo.destino).some(v => v === "nome")) f.push("Escolha a coluna do modelo que recebe o nome.");
+  if (modelo && !Object.values(modelo.destino).some(v => v === "coord" || v === "lat")) f.push("Escolha a coluna do modelo que recebe as coordenadas.");
+  return f;
+}
+
+function mieCruzarClicou() {
+  if (ehByd()) return;
+  mieLimparResultado();
+  try {
+    mieAnalise = mieCruzar();
+  } catch (err) {
+    document.getElementById("mieResultado").innerHTML = `<div class="msg-erro">${esc(err.message)}</div>`;
+    return;
+  }
+  if (mieAnalise.casos.length) mieMostrarCasos();
+  else mieGerar();
+}
+
+function miePessoa(rotulo, nome, extra) {
+  return `<div class="sep-pessoa"><small>${rotulo}</small><b>${esc(nome)}</b>${extra.map(([i, t]) => `<span>${ic(i)}${esc(t)}</span>`).join("")}</div>`;
+}
+function mieMostrarCasos() {
+  const a = mieAnalise;
+  document.getElementById("mieCasos").innerHTML = `
+    <div class="secao sep-confirmar">
+      <h4>Confirme quem é a mesma pessoa (${a.casos.length})</h4>
+      <p class="ap-sub"><b>${a.auto.length}</b> ${a.auto.length === 1 ? "nome foi achado" : "nomes foram achados"} no cadastro com segurança.
+        Os casos abaixo têm o nome diferente e nada (telefone ou ID) para confirmar. Marque só os que você tem certeza que são a mesma pessoa; os desmarcados ficam de fora.</p>
+      ${a.casos.map((c, i) => `
+        <label class="sep-caso ${c.marcado ? "sel" : ""}">
+          <input type="checkbox" data-i="${i}" ${c.marcado ? "checked" : ""} onchange="this.closest('.sep-caso').classList.toggle('sel', this.checked)">
+          <div class="sep-caso-corpo">
+            <div class="sep-motivo">Linha ${c.t.r} da lista de turno · ${esc(c.motivo)}</div>
+            <div class="sep-par">
+              ${miePessoa("Na lista de turno", c.t.nome, [["badge", c.t.id ? "ID " + c.t.id : "sem ID"], ["phone", c.t.tel || "sem telefone"]])}
+              ${miePessoa("No cadastro (linha " + c.p.r + ")", c.p.nome, [["badge", c.p.id ? "ID " + c.p.id : "sem ID"], ["phone", c.p.tel || "sem telefone"], ["pin", c.p.coord.ok ? c.p.coord.txt : c.p.coord.motivo]])}
+            </div>
+          </div>
+        </label>`).join("")}
+      <div class="modal-botoes">
+        <button class="btn-sec" onclick="mieLimparResultado()">Cancelar</button>
+        <button class="btn-ok" id="mieGerarBtn" onclick="mieGerar()">${ic("checks")}<span>Confirmar e gerar o arquivo</span></button>
+      </div>
+    </div>`;
+  document.getElementById("mieCasos").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function mieGerar() {
+  const a = mieAnalise, modelo = mieArq.modelo;
+  if (!a || !modelo) return;
+  const marcados = new Set();
+  document.querySelectorAll("#mieCasos input[type=checkbox]").forEach(cb => { if (cb.checked) marcados.add(Number(cb.dataset.i)); });
+  const m = mieMontar(marcados);
+  const gerarBtn = document.getElementById("mieGerarBtn");
+  if (gerarBtn) { gerarBtn.disabled = true; gerarBtn.querySelector("span").textContent = "Gerando o arquivo..."; }
+  const btn = document.getElementById("mieBtn");
+  btn.disabled = true;
+  try {
+    const pessoas = m.entram.map(x => x.p);
+    const blob = await mieGerarArquivo(modelo, pessoas);
+    const checagem = await mieConferir(blob, modelo, pessoas);
+    const hoje = new Date();
+    const dd = n => String(n).padStart(2, "0");
+    const nomeArq = modelo.base + " - inclusão extra " + dd(hoje.getDate()) + "-" + dd(hoje.getMonth() + 1) + "-" + hoje.getFullYear() + ".xlsx";
+    const url = URL.createObjectURL(blob);
+    mieUrls.push(url);
+    // o que não deu para confirmar (só de quem entrou)
+    const faltas = [];
+    m.entram.forEach(({ p, t }) => {
+      const f = [];
+      if (!p.tel) f.push("sem telefone");
+      if (!p.id) f.push("sem ID");
+      if (!p.email) f.push(p.emailBruto ? "e-mail inválido no cadastro (" + p.emailBruto + ")" : "sem e-mail");
+      if (!p.turno) f.push("sem turno");
+      if (f.length) faltas.push({ t, motivo: f.join(", ") });
+    });
+    const relatorio = [["Situação", "Linha na lista de turno", "Nome na lista de turno", "Nome no cadastro", "Motivo / observação"]]
+      .concat(m.entram.map(x => ["Incluído", x.t.r, x.t.nome, x.p.nome, x.como]))
+      .concat(m.semCoord.map(x => ["Excluído: coordenada", x.t.r, x.t.nome, x.p.nome, x.motivo]))
+      .concat(m.naoConfirmados.map(x => ["Excluído: não confirmado", x.t.r, x.t.nome, "", x.motivo]))
+      .concat(m.repetidos.map(x => ["Repetido", x.t.r, x.t.nome, "", x.motivo]))
+      .concat(faltas.map(x => ["Incluído com dado faltando", x.t.r, x.t.nome, "", x.motivo]));
+    const csv = "\uFEFF" + relatorio.map(l => l.map(v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"').join(";")).join("\r\n");
+    const urlCsv = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    mieUrls.push(urlCsv);
+    const lista = (titulo, itens, txt, aberta) => itens.length ? `
+      <details class="secao mie-lista" ${aberta ? "open" : ""}><summary><h4>${titulo} (${itens.length})</h4></summary>
+        <div class="lote-lista">${itens.slice(0, 200).map(txt).join("")}${itens.length > 200 ? `<div class="mais">e mais ${itens.length - 200} (veja o relatório)</div>` : ""}</div></details>` : "";
+    const lin = x => `<div><span>${esc(x.t.nome)}</span><small>linha ${x.t.r} · ${esc(x.motivo)}</small></div>`;
+    document.getElementById("mieCasos").innerHTML = "";
+    document.getElementById("mieResultado").innerHTML = `
+      <div class="ap-sucesso">${ic("checkCirc")}<div><b>Modelo preenchido!</b><span>${m.entram.length} ${m.entram.length === 1 ? "colaborador incluído" : "colaboradores incluídos"}
+        · ${m.semCoord.length} sem coordenada exata · ${m.naoConfirmados.length} sem correspondência confirmada${m.repetidos.length ? " · " + m.repetidos.length + " repetidos" : ""}.</span></div></div>
+      <div class="sep-downloads">
+        <a class="sep-baixar" href="${url}" download="${esc(nomeArq)}" style="--cor:#15803d">${ic("download")}
+          <span><b>${esc(nomeArq)}</b><small>${m.entram.length} ${m.entram.length === 1 ? "colaborador" : "colaboradores"} · Arial 12</small></span></a>
+        <a class="sep-baixar" href="${urlCsv}" download="${esc(modelo.base)} - relatório inclusão extra.csv" style="--cor:#1d4ed8">${ic("file")}
+          <span><b>Relatório do cruzamento (CSV)</b><small>quem entrou, quem ficou de fora e por quê</small></span></a>
+      </div>
+      <div class="secao"><h4>Validação antes da entrega</h4>
+        <ul class="mie-check">${checagem.map(c => `<li class="${c.ok ? "ok" : "erro"}">${ic(c.ok ? "check" : "alert")}<span>${esc(c.txt)}</span></li>`).join("")}</ul></div>
+      ${lista("Excluídos por falta de coordenada exata", m.semCoord, lin, true)}
+      ${lista("Excluídos por correspondência não confirmada", m.naoConfirmados, lin, true)}
+      ${lista("Repetidos (entraram uma vez só)", m.repetidos, lin, false)}
+      ${lista("Incluídos com informação que não pôde ser confirmada", faltas, lin, false)}
+      ${lista("Incluídos", m.entram, x => `<div><span>${esc(x.p.nome)} (E)</span><small>${esc(x.p.coord.txt)} · ${esc(x.como)}</small></div>`, false)}`;
+    toast("Modelo pronto para baixar", "download");
+  } catch (err) {
+    document.getElementById("mieResultado").innerHTML = `<div class="msg-erro">Não foi possível gerar o arquivo: ${esc(err.message)}</div>`;
+    if (gerarBtn) { gerarBtn.disabled = false; gerarBtn.querySelector("span").textContent = "Tentar de novo"; }
+  } finally {
+    btn.disabled = !(mieArq.cad && mieArq.modelo && mieArq.turno) || mieFaltando().length > 0;
+  }
 }
 
 /* ================= VISTORIAS (app de vistoria · arquivo Vistoria.gs) ================= */
