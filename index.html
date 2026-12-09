@@ -2237,7 +2237,7 @@ header .direita.hidden ~ #seletorIdioma { margin-left: auto; }
           <div class="ap-corpo">
             <div id="acBaseInfo"></div>
             <div class="so-equipe">
-              <label class="ap-drop" for="acBaseArquivo"><i data-ic="upload"></i><strong id="acBaseDropTxt">Escolher Shuttle List (.xlsx)</strong><small>colunas Global ID e Employee Name</small></label>
+              <label class="ap-drop" for="acBaseArquivo"><i data-ic="upload"></i><strong id="acBaseDropTxt">Escolher planilha de IDs (.xlsx)</strong><small>Shuttle List (Global ID e Employee Name) ou planilha de admissão (工号/ID e Nome)</small></label>
               <input type="file" id="acBaseArquivo" class="hidden" accept=".xlsx,.xls,.csv" onchange="acEscolheuBase(this.files[0])">
               <div id="acBasePrevia"></div>
               <button class="ap-btn" id="acBaseBtn" onclick="acImportarBase()" disabled><i data-ic="refresh"></i><span>Adicionar novos IDs à base</span></button>
@@ -6787,29 +6787,41 @@ function desenharBase() {
     ${!b.shuttle ? `<p class="ac-id-aviso">${ic("alert")}<span>A base ainda está vazia: importe a Shuttle List para os passageiros conseguirem fazer o primeiro acesso.</span></p>` : ""}`;
 }
 
-/* acha a aba e a linha de cabeçalho com Global ID e Employee Name (ou ID e Nome) */
+/* acha, em cada aba, a linha de cabeçalho com o ID e o nome. Aceita a Shuttle List (Global ID / Employee Name)
+   e a planilha de admissão (工号/ID e "姓名 ... Nome completo obrigatório ..."), lendo todas as abas que tiverem essas colunas */
 async function acLerShuttle(file) {
   await apCarregarXlsx();
   const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
   const achaCol = (cab, nomes) => cab.findIndex(c => nomes.indexOf(apChave(c)) > -1);
+  /* cabeçalho de várias linhas/idiomas: procura a palavra dentro do texto */
+  const contemCol = (cab, re) => cab.findIndex(c => re.test(" " + apChave(c) + " "));
+  const abas = [], linhas = [];
   for (const aba of wb.SheetNames) {
     const m = XLSX.utils.sheet_to_json(wb.Sheets[aba], { header: 1, raw: true, defval: "" });
     for (let i = 0; i < Math.min(m.length, 15); i++) {
       const cab = m[i].map(String);
-      const cId = achaCol(cab, ["global id", "id", "employee id", "id funcionario"]);
-      const cNome = achaCol(cab, ["employee name", "nome", "nome completo", "name"]);
+      let cId = achaCol(cab, ["global id", "id", "employee id", "id funcionario"]);
+      if (cId === -1) cId = contemCol(cab, / (global id|employee id) /);
+      let cNome = achaCol(cab, ["employee name", "nome", "nome completo", "name"]);
+      if (cNome === -1) cNome = contemCol(cab, / (nome|employee name) /);
       if (cId === -1 || cNome === -1) continue;
-      const cEmp = achaCol(cab, ["company", "empresa"]);
-      const cDep = achaCol(cab, ["department", "departamento"]);
-      const cCc = achaCol(cab, ["cost center", "centro de custo"]);
+      let cEmp = achaCol(cab, ["company", "empresa"]);
+      if (cEmp === -1) cEmp = contemCol(cab, / (empresa|company) /);
+      let cDep = achaCol(cab, ["department", "departamento"]);
+      if (cDep === -1) cDep = contemCol(cab, / (departamento|department) /);
+      let cCc = achaCol(cab, ["cost center", "centro de custo"]);
+      if (cCc === -1) cCc = contemCol(cab, / (centro de custo|cost center) /);
       const v = (l, c) => c > -1 && l[c] != null ? String(l[c]).trim() : "";
-      const linhas = m.slice(i + 1)
-        .map(l => [v(l, cId).replace(/\.0+$/, "").replace(/\D/g, ""), v(l, cNome).replace(/\s+/g, " "), v(l, cEmp), v(l, cDep), v(l, cCc)])
+      const daAba = m.slice(i + 1)
+        .map(l => [v(l, cId).replace(/\.0+$/, "").replace(/\D/g, ""), v(l, cNome).replace(/\s+/g, " "), v(l, cEmp), v(l, cDep).replace(/\s+/g, " "), v(l, cCc)])
         .filter(l => l[0].length >= 3 && l[1]);
-      return { aba, linhas };
+      abas.push({ aba, n: daAba.length });
+      linhas.push(...daAba);
+      break;
     }
   }
-  throw new Error("Não achei as colunas Global ID e Employee Name no arquivo.");
+  if (!abas.length) throw new Error("Não achei as colunas de ID e nome no arquivo (Global ID / Employee Name ou 工号/ID / Nome).");
+  return { aba: abas.map(x => x.aba).join(", "), abas, linhas };
 }
 
 async function acEscolheuBase(file) {
@@ -6827,7 +6839,7 @@ async function acEscolheuBase(file) {
     const empresas = [...new Set(r.linhas.map(l => l[2]).filter(Boolean))];
     acBaseLinhas = r.linhas;
     acBaseArquivo = file.name;
-    previa.innerHTML = `<p class="ap-previa ok">${ic("check")}<span><b>${Object.keys(ids).length.toLocaleString("pt-BR")}</b> IDs na aba ${esc(r.aba)}${empresas.length ? ` · ${esc(empresas.slice(0, 4).join(", "))}` : ""}</span></p>`;
+    previa.innerHTML = `<p class="ap-previa ok">${ic("check")}<span><b>${Object.keys(ids).length.toLocaleString("pt-BR")}</b> IDs ${r.abas.filter(x => x.n).length > 1 ? "nas abas " + esc(r.abas.filter(x => x.n).map(x => x.aba + " (" + x.n + ")").join(", ")) : "na aba " + esc((r.abas.find(x => x.n) || r.abas[0]).aba)}${empresas.length ? ` · ${esc(empresas.slice(0, 4).join(", "))}` : ""}</span></p>`;
     btn.disabled = !r.linhas.length;
   } catch (err) {
     previa.innerHTML = `<p class="ap-previa ap-alerta">${ic("alert")}${esc(err.message)}</p>`;
@@ -6855,7 +6867,7 @@ function acImportarBase() {
         </ul>`;
       acBaseLinhas = null;
       document.getElementById("acBaseArquivo").value = "";
-      document.getElementById("acBaseDropTxt").textContent = "Escolher Shuttle List (.xlsx)";
+      document.getElementById("acBaseDropTxt").textContent = "Escolher planilha de IDs (.xlsx)";
       document.getElementById("acBaseBtn").disabled = true;
       return carregarAcessos();
     })
