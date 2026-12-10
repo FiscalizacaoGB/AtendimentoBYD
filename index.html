@@ -2147,6 +2147,36 @@ header .direita.hidden ~ #seletorIdioma { margin-left: auto; }
         <div id="mieResultado"></div>
       </div>
     </section>
+
+    <!-- FINALIZAR HORA EXTRA: planilha original da BYD + lista de passageiros do Easy -> lista com divisões e centro de custo (tudo no navegador) -->
+    <section class="lista-painel sep-bloco" id="fheBloco">
+      <div class="lista-topo">
+        <h3><i data-ic="checks"></i>Finalizar hora extra</h3>
+        <p class="ap-sub">Envie a <b>planilha original da BYD</b> e a <b>lista de passageiros extraída do Easy</b>. Ficam só os passageiros que estão na planilha da BYD
+          (conferidos pelo ID da Obs. 2 e, sem ID, pelo nome), e cada um recebe <b>divisões</b> e <b>centro de custo</b> logo depois da coluna E-mail.
+          O arquivo sai com o nome da planilha da BYD + "<b> - Finalizado</b>".</p>
+      </div>
+      <div class="ap-corpo">
+        <div class="mie-tres mie-duas">
+          <div>
+            <label class="ap-drop" id="fheDrop_base" for="fheArq_base" ondragover="fheArrastar(event,'base',true)" ondragleave="fheArrastar(event,'base',false)" ondrop="fheSoltar(event,'base')">
+              <i data-ic="file"></i><strong>1. Planilha da BYD</strong><small>original recebida da BYD (.xlsx)</small>
+            </label>
+            <input type="file" id="fheArq_base" class="hidden" accept=".xlsx,.xlsm,.xls" onchange="fheEscolheu('base', this.files[0])">
+            <div class="mie-info" id="fheInfo_base"></div>
+          </div>
+          <div>
+            <label class="ap-drop" id="fheDrop_pass" for="fheArq_pass" ondragover="fheArrastar(event,'pass',true)" ondragleave="fheArrastar(event,'pass',false)" ondrop="fheSoltar(event,'pass')">
+              <i data-ic="bus"></i><strong>2. Lista de passageiros</strong><small>extraída do Easy (.xls ou .xlsx)</small>
+            </label>
+            <input type="file" id="fheArq_pass" class="hidden" accept=".xls,.xlsx,.csv" onchange="fheEscolheu('pass', this.files[0])">
+            <div class="mie-info" id="fheInfo_pass"></div>
+          </div>
+        </div>
+        <button class="ap-btn" id="fheBtn" onclick="fheFinalizar()" disabled><i data-ic="checks"></i><span>Finalizar</span></button>
+        <div id="fheResultado"></div>
+      </div>
+    </section>
   </div>
 
   <!-- VISTORIAS (app de vistoria · planilha "Vistorias – Banco de dados" · código no Vistoria.gs) -->
@@ -6007,6 +6037,186 @@ async function mieGerar() {
     if (gerarBtn) { gerarBtn.disabled = false; gerarBtn.querySelector("span").textContent = "Tentar de novo"; }
   } finally {
     btn.disabled = !(mieArq.cad && mieArq.modelo && mieArq.turno) || mieFaltando().length > 0;
+  }
+}
+
+/* ================= FINALIZAR HORA EXTRA =================
+   O operador envia a planilha original da BYD (base, ex.: "Roteiros Hora extra BYD 年12月05日 - Turno A - CIDADE SOL.xlsx")
+   e a lista de passageiros exportada do Easy (.xls que é HTML, .xls ou .xlsx).
+   - Ficam só os passageiros da lista que estão na base (pelo ID da Obs. 2; sem ID, pelo nome; nome parecido só com telefone igual).
+   - Para cada um, copia da base as colunas "事业部 ... divisões" e "成本中心 Centro de custo", logo depois da coluna "E-mail".
+   - Arquivo final: "<nome do arquivo base> - Finalizado.xlsx". Valores copiados como estão (nada é corrigido ou inventado). */
+let fheArq = { base: null, pass: null };
+let fheUrls = [];
+
+function fheCab(t) { return sepChave(t).replace(/\s+/g, " "); }
+
+/* lê a planilha como matriz de textos; o .xls do Easy é HTML: lido sem converter números e datas (raw) */
+async function fheMatrizes(file) {
+  await apCarregarXlsx();
+  const buf = await file.arrayBuffer();
+  const b = new Uint8Array(buf.slice(0, 4));
+  let wb;
+  if (b[0] === 0x50 && b[1] === 0x4b) wb = XLSX.read(buf, { type: "array", cellDates: false });
+  else if (b[0] === 0xd0 && b[1] === 0xcf) wb = XLSX.read(buf, { type: "array" });
+  else wb = XLSX.read(new TextDecoder("utf-8").decode(buf), { type: "string", raw: true });
+  return wb.SheetNames.map(nome => ({ nome, m: XLSX.utils.sheet_to_json(wb.Sheets[nome], { header: 1, raw: false, defval: "" }) }));
+}
+
+/* planilha da BYD: cabeçalho com nome, ID, divisões e centro de custo (pode ter várias abas) */
+async function fheLerBase(file) {
+  const abas = await fheMatrizes(file);
+  const pessoas = [];
+  let titulos = null;
+  abas.forEach(({ nome: aba, m }) => {
+    for (let i = 0; i < Math.min(m.length, 15); i++) {
+      const cab = (m[i] || []).map(v => String(v || ""));
+      const k = cab.map(fheCab);
+      const ci = {
+        nome: k.findIndex(t => /姓名|\bNOME\b/.test(t)),
+        id: k.findIndex(t => /工号|\bID\b/.test(t)),
+        tel: k.findIndex(t => /TELEFONE|电话/.test(t) && !/司机|MOTORISTA/.test(t)),
+        div: k.findIndex(t => /事业部|DIVISOES/.test(t)),
+        cc: k.findIndex(t => /成本中心|CENTRO DE CUSTO/.test(t))
+      };
+      if (ci.nome < 0 || ci.div < 0 || ci.cc < 0) continue;
+      if (!titulos) titulos = { div: cab[ci.div].replace(/\r/g, "").trim(), cc: cab[ci.cc].replace(/\r/g, "").trim() };
+      m.slice(i + 1).forEach((r, j) => {
+        const nome = String(r[ci.nome] || "").trim();
+        if (!nome) return;
+        const k2 = sepChave(sepLimpar(nome));
+        pessoas.push({
+          aba, r: i + 2 + j, nome, k: k2, prim: k2.split(" ")[0],
+          id: ci.id >= 0 ? String(r[ci.id] || "").trim().replace(/\.0+$/, "") : "",
+          t9: ci.tel >= 0 ? sepFone9(r[ci.tel]) : "",
+          div: String(r[ci.div] == null ? "" : r[ci.div]).trim(), cc: String(r[ci.cc] == null ? "" : r[ci.cc]).trim()
+        });
+      });
+      break;
+    }
+  });
+  if (!titulos) throw new Error('Não achei o cabeçalho com "事业部 / divisões" e "成本中心 / Centro de custo" nas 15 primeiras linhas de nenhuma aba.');
+  if (!pessoas.length) throw new Error("A planilha da BYD não tem nenhum nome preenchido.");
+  return { pessoas, titulos, arquivo: file.name, base: file.name.replace(/\.(xlsx|xlsm|xls)$/i, "") };
+}
+
+/* lista de passageiros do Easy: cabeçalho com "Nome Passageiro" e "E-mail" */
+async function fheLerPassageiros(file) {
+  const abas = await fheMatrizes(file);
+  for (const { nome: aba, m } of abas) {
+    for (let i = 0; i < Math.min(m.length, 10); i++) {
+      const cab = (m[i] || []).map(v => String(v || "").trim());
+      const k = cab.map(fheCab);
+      const nc = k.findIndex(t => /^NOME/.test(t)), ec = k.findIndex(t => /^E-?MAIL/.test(t));
+      if (nc < 0 || ec < 0) continue;
+      const largura = Math.max(cab.length, ...m.slice(i + 1).map(r => r.length));
+      const linhas = m.slice(i + 1).map((r, j) => ({ r: i + 2 + j, v: Array.from({ length: largura }, (_, c) => r[c] == null ? "" : String(r[c])) }))
+        .filter(x => x.v.some(v => v.trim()));
+      return {
+        aba, cab: Array.from({ length: largura }, (_, c) => cab[c] || ""), nc, ec, linhas,
+        o1: k.findIndex(t => /^OBS\.? ?1\b/.test(t)), o2: k.findIndex(t => /^OBS\.? ?2\b/.test(t)), arquivo: file.name
+      };
+    }
+  }
+  throw new Error('Não achei, nas 10 primeiras linhas, o cabeçalho com "Nome Passageiro" e "E-mail".');
+}
+
+/* cruza: cada passageiro da lista com uma pessoa da base */
+function fheCruzar(base, pass) {
+  const porId = {}, porK = {};
+  base.pessoas.forEach(p => { if (p.id) (porId[p.id] = porId[p.id] || []).push(p); (porK[p.k] = porK[p.k] || []).push(p); });
+  const achados = [], usados = new Set(), fora = [];
+  pass.linhas.forEach(l => {
+    const nome = l.v[pass.nc].trim();
+    const k = sepChave(sepLimpar(nome));
+    const id = pass.o2 >= 0 ? l.v[pass.o2].trim().replace(/\.0+$/, "") : "";
+    const t9 = pass.o1 >= 0 ? sepFone9(l.v[pass.o1]) : "";
+    let p = null, como = "";
+    if (id && porId[id] && porId[id].length === 1) { p = porId[id][0]; como = "ID"; }
+    else if (porK[k] && porK[k].length === 1 && !(id && porK[k][0].id && porK[k][0].id !== id)) { p = porK[k][0]; como = "nome"; }
+    else if (t9) {
+      const c = base.pessoas.filter(b => b.t9 === t9 && sepParecido(k, b.k) && !(id && b.id && b.id !== id));
+      if (c.length === 1) { p = c[0]; como = "nome parecido e telefone"; }
+    }
+    if (!p) { fora.push({ l, nome }); return; }
+    const chave = p.aba + ":" + p.r;
+    if (usados.has(chave)) { fora.push({ l, nome, repetido: p }); return; }
+    usados.add(chave);
+    achados.push({ l, p, como, nome });
+  });
+  const semLista = base.pessoas.filter(p => !usados.has(p.aba + ":" + p.r));
+  return { achados, fora, semLista };
+}
+
+function fheEscolheu(tipo, file) {
+  if (!file) return;
+  fheUrls.forEach(u => URL.revokeObjectURL(u));
+  fheUrls = [];
+  document.getElementById("fheResultado").innerHTML = "";
+  const drop = document.getElementById("fheDrop_" + tipo);
+  drop.classList.add("com-arquivo");
+  drop.querySelector("strong").textContent = file.name;
+  const info = document.getElementById("fheInfo_" + tipo);
+  info.innerHTML = `<span class="mie-lendo">${ic("refresh")}Lendo...</span>`;
+  fheArq[tipo] = null;
+  (tipo === "base" ? fheLerBase(file) : fheLerPassageiros(file)).then(a => {
+    fheArq[tipo] = a;
+    info.innerHTML = tipo === "base"
+      ? `<span class="ok">${ic("checkCirc")}${a.pessoas.length} pessoas na planilha da BYD</span>`
+      : `<span class="ok">${ic("checkCirc")}${a.linhas.length} passageiros · aba "${esc(a.aba)}"</span>`;
+  }).catch(err => {
+    info.innerHTML = `<span class="erro">${ic("alert")}${esc(err.message)}</span>`;
+  }).finally(() => {
+    document.getElementById("fheBtn").disabled = !(fheArq.base && fheArq.pass);
+  });
+}
+function fheArrastar(ev, tipo, dentro) {
+  ev.preventDefault();
+  document.getElementById("fheDrop_" + tipo).classList.toggle("arrastando", dentro);
+}
+function fheSoltar(ev, tipo) {
+  ev.preventDefault();
+  document.getElementById("fheDrop_" + tipo).classList.remove("arrastando");
+  const f = ev.dataTransfer && ev.dataTransfer.files[0];
+  if (f) fheEscolheu(tipo, f);
+}
+
+function fheFinalizar() {
+  const { base, pass } = fheArq;
+  if (!base || !pass || ehByd()) return;
+  const res = document.getElementById("fheResultado");
+  try {
+    const c = fheCruzar(base, pass);
+    const pos = pass.ec + 1;
+    const ins = (arr, a, b) => arr.slice(0, pos).concat([a, b], arr.slice(pos));
+    const aoa = [ins(pass.cab, base.titulos.div, base.titulos.cc)].concat(c.achados.map(x => ins(x.l.v, x.p.div, x.p.cc)));
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws["!cols"] = aoa[0].map((t, j) => ({ wch: Math.min(60, Math.max(10, ...aoa.slice(0, 200).map(r => String(r[j] || "").split("\n").reduce((m, s) => Math.max(m, s.length), 0)))) }));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, String(pass.aba || "Passageiros").slice(0, 31));
+    const nomeArq = base.base + " - Finalizado.xlsx";
+    const blob = new Blob([XLSX.write(wb, { bookType: "xlsx", type: "array" })], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    const url = URL.createObjectURL(blob);
+    fheUrls.push(url);
+    const semDados = c.achados.filter(x => !x.p.div || !x.p.cc);
+    const porNome = c.achados.filter(x => x.como !== "ID");
+    const lista = (titulo, itens, txt, aberta) => itens.length ? `
+      <details class="secao mie-lista" ${aberta ? "open" : ""}><summary><h4>${titulo} (${itens.length})</h4></summary>
+        <div class="lote-lista">${itens.slice(0, 300).map(txt).join("")}${itens.length > 300 ? `<div class="mais">e mais ${itens.length - 300}</div>` : ""}</div></details>` : "";
+    res.innerHTML = `
+      <div class="ap-sucesso">${ic("checkCirc")}<div><b>Hora extra finalizada!</b><span>${c.achados.length} de ${base.pessoas.length} pessoas da planilha da BYD
+        foram achadas na lista de passageiros e saem com divisões e centro de custo. ${c.fora.length} passageiros da lista não estão nesta planilha e ficaram de fora.</span></div></div>
+      <div class="sep-downloads">
+        <a class="sep-baixar" href="${url}" download="${esc(nomeArq)}" style="--cor:#15803d">${ic("download")}
+          <span><b>${esc(nomeArq)}</b><small>${c.achados.length} passageiros · colunas novas depois de "${esc(pass.cab[pass.ec])}"</small></span></a>
+      </div>
+      ${lista("Estão na planilha da BYD, mas não na lista de passageiros", c.semLista, p => `<div><span>${esc(p.nome)}</span><small>ID ${esc(p.id || "-")} · linha ${p.r}</small></div>`, true)}
+      ${lista("Sem divisão ou centro de custo na planilha da BYD", semDados, x => `<div><span>${esc(x.nome)}</span><small>${esc(x.p.div || "sem divisão")} · ${esc(x.p.cc || "sem centro de custo")}</small></div>`, true)}
+      ${lista("Achados pelo nome (sem ID igual)", porNome, x => `<div><span>${esc(x.nome)}</span><small>${esc(x.p.nome)} · ${esc(x.como)}</small></div>`, true)}
+      ${lista("Passageiros da lista que não estão nesta planilha", c.fora, x => `<div><span>${esc(x.nome)}</span><small>${x.repetido ? "repetido na lista" : "linha " + x.l.r}</small></div>`, false)}`;
+    toast("Arquivo pronto para baixar", "download");
+  } catch (err) {
+    res.innerHTML = `<div class="msg-erro">Não foi possível finalizar: ${esc(err.message)}</div>`;
   }
 }
 
