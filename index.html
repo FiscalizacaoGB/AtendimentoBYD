@@ -5339,7 +5339,7 @@ let mieUrls = [];
 const MIE_RECONHECE = {
   nome:  c => /^(NOME|NAME|EMPLOYEE NAME|COLABORADOR|FUNCIONARIO|PASSAGEIRO)\b/.test(c) || /\bNOME (DO |DA )?(PASSAGEIRO|COLABORADOR|FUNCIONARIO|COMPLETO)\b/.test(c),
   tel:   c => /TELEFONE|CELULAR|\bFONE\b|WHATS|PHONE|\bCONTATO\b/.test(c) && !/^OBS/.test(c),
-  id:    c => /^ID\b|\bGLOBAL ID\b|EMPLOYEE ID|MATRICULA|CRACHA/.test(c) && !/IDENTIDADE/.test(c),
+  id:    c => /(^|[^A-Z0-9])ID\b|\bGLOBAL ID\b|EMPLOYEE ID|MATRICULA|CRACHA/.test(c) && !/IDENTIDADE/.test(c),
   email: c => /E-?MAIL/.test(c),
   turno: c => /TURNO|SHIFT|ESCALA/.test(c),
   coord: c => /COORD/.test(c),
@@ -5485,8 +5485,10 @@ async function mieLerDados(file, tipo) {
     : "Não achei a coluna de nomes em nenhuma aba.");
   if (!melhor.linhas.length) throw new Error('A aba "' + melhor.aba + '" não tem nenhum nome preenchido.');
   // coluna que diz se a coordenada é exata/aproximada (se houver)
-  const jm = melhor.titulos.findIndex(t => /PRECIS|EXATID|STATUS (DA )?COORD|TIPO (DA )?COORD|COORD.*(STATUS|TIPO|ORIGEM)/.test(mieCab(t)));
+  const jm = melhor.titulos.findIndex(t => /PRECIS|EXATID|STATUS (DA )?COORD|TIPO (DA )?COORD|COORD.*(STATUS|TIPO|ORIGEM)/.test(mieCab(t)) && !/E-?MAIL/.test(mieCab(t)));
   if (jm >= 0) melhor.cols.marca = jm;
+  // no cadastro exportado do sistema o telefone fica em "Obs. 1" (mesma regra do modelo): sem coluna de telefone, usa a Obs. 1
+  if (tipo === "cad" && melhor.cols.tel == null && melhor.cols.obs1 != null) melhor.cols.tel = melhor.cols.obs1;
   return Object.assign(melhor, { arquivo: file.name });
 }
 
@@ -5572,12 +5574,14 @@ async function mieLerModelo(buf, nomeArquivo) {
 }
 
 /* ---------- cruzamento ---------- */
+/* chave do nome: sem acento, sem sufixos (2)/(E) e sem número/data solto no fim ("FULANO 16/12" -> "FULANO") */
+function mieChaveNome(nome) { return sepChave(sepLimpar(nome)).replace(/(\s+\d+)+$/, "").trim(); }
 function mieCruzar() {
   const cad = mieArq.cad, tur = mieArq.turno, C = cad.cols, T = tur.cols;
   const pega = (r, j) => j == null ? "" : r[j];
   const lista = cad.linhas.map(x => {
     const nome = mieTxt(pega(x.v, C.nome));
-    const k = sepChave(sepLimpar(nome));
+    const k = mieChaveNome(nome);
     const w = k.split(" ");
     return {
       r: x.r, nome, k, prim: w[0], tel: mieFone(pega(x.v, C.tel)), id: mieId(pega(x.v, C.id)),
@@ -5588,7 +5592,7 @@ function mieCruzar() {
   const indice = campo => lista.reduce((m, p) => { if (p[campo]) (m[p[campo]] = m[p[campo]] || []).push(p); return m; }, {});
   const porK = indice("k"), porId = indice("id"), porTel = indice("tel");
   /* registros repetidos do mesmo colaborador (mesmo ID, ou mesmo telefone sem ID diferente) contam como um só */
-  const mesmaPessoa = (a, b) => (a.id && b.id) ? a.id === b.id : (a.tel && b.tel && a.tel === b.tel);
+  const mesmaPessoa = (a, b) => a === b || ((a.id && b.id) ? a.id === b.id : !!(a.tel && b.tel && a.tel === b.tel));
   const unico = arr => {
     if (!arr || !arr.length) return null;
     return arr.every(p => mesmaPessoa(p, arr[0])) ? (arr.find(p => p.coord.ok) || arr[0]) : null;
@@ -5598,7 +5602,7 @@ function mieCruzar() {
   const vistos = new Set();
   tur.linhas.forEach(x => {
     const nome = mieTxt(pega(x.v, T.nome));
-    const k = sepChave(sepLimpar(nome));
+    const k = mieChaveNome(nome);
     if (!k) return;
     const id = mieId(pega(x.v, T.id)), tel = mieFone(pega(x.v, T.tel));
     const chaveTurno = id || k;
@@ -6093,8 +6097,10 @@ function fheCruzar(base, pass) {
   const achados = [], usados = new Set(), fora = [];
   pass.linhas.forEach(l => {
     const nome = l.v[pass.nc].trim();
-    const k = sepChave(sepLimpar(nome));
-    const id = pass.o2 >= 0 ? l.v[pass.o2].trim().replace(/\.0+$/, "") : "";
+    const k = mieChaveNome(nome);
+    // a Obs. 2 do Easy às vezes traz uma data (ex.: "15/10") em vez do ID: só vale como ID se for número com 5+ dígitos
+    let id = pass.o2 >= 0 ? l.v[pass.o2].trim().replace(/\.0+$/, "") : "";
+    if (!/^\d{5,}$/.test(id)) id = "";
     const t9 = pass.o1 >= 0 ? sepFone9(l.v[pass.o1]) : "";
     let p = null, como = "";
     if (id && porId[id] && porId[id].length === 1) { p = porId[id][0]; como = "ID"; }
@@ -6182,7 +6188,7 @@ async function fheLerBase(file) {
   const cols = Object.keys(cab).map(Number).filter(k => String(cab[k]).trim()).sort((a, b) => a - b);
   const idc = cols.find(k => /工号|\bID\b/.test(fheCab(cab[k])));
   const pessoas = form.dados.map(d => {
-    const k = sepChave(sepLimpar(d.nome));
+    const k = mieChaveNome(d.nome);
     return { aba: form.aba.nome, r: d.r, nome: d.nome, k, prim: k.split(" ")[0],
       id: idc ? String((linhas[d.r] || {})[idc] || "").trim().replace(/\.0+$/, "") : "", t9: sepFone9(d.tel) };
   });
