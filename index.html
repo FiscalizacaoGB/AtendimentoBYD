@@ -1639,6 +1639,8 @@ body.pdsel .toasts { bottom: 90px; }
 .reg-info b { display: block; font-size: 13px; color: var(--azul); }
 .reg-info span { display: block; font-size: 12px; color: var(--suave); }
 .reg-info .just { color: #92400e; background: #fffbeb; border-radius: 8px; padding: 4px 8px; margin-top: 4px; }
+.reg-info .just.gps { color: #075985; background: #e0f2fe; }
+.gps-tag { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 5px; background: #e0f2fe; color: #075985; font-size: 10px; font-weight: 700; letter-spacing: .3px; vertical-align: middle; }
 .reg.antigo { opacity: .55; }
 
 .vizinhos div {
@@ -2011,7 +2013,8 @@ header .direita.hidden ~ #seletorIdioma { margin-left: auto; }
     <div class="filtros" id="hzTurnos"></div>
     <div class="hz-grade" id="hzGrade"></div>
     <p class="hz-nota"><i data-ic="alert"></i><span>A chegada e a finalização são juntadas por viagem: a finalização que vem depois da chegada, até 20 horas depois.
-      Por isso a finalização do Turno 2, que acontece depois da meia-noite, aparece com a chegada do dia anterior, marcada com "+1 dia".</span></p>
+      Por isso a finalização do Turno 2, que acontece depois da meia-noite, aparece com a chegada do dia anterior, marcada com "+1 dia".
+      Os horários marcados com <span class="gps-tag">GPS</span> foram registrados sozinhos pelo GPS do vFleets: chegada no Portão 1 da BYD e passagem no último ponto da volta.</span></p>
   </div>
 
   <!-- PENDÊNCIAS (aba "relátorio" da planilha "Controle de chegada e saída") -->
@@ -3415,7 +3418,7 @@ function recarregarPeriodo(px) {
 }
 
 function baixarCsv(nome, cabecalho, linhas) {
-  const txt = "﻿" + [cabecalho].concat(linhas)
+  const txt = "" + [cabecalho].concat(linhas)
     .map(l => l.map(x => '"' + String(x == null ? "" : x).replace(/"/g, '""') + '"').join(";")).join("\r\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([txt], { type: "text/csv;charset=utf-8" }));
@@ -3543,6 +3546,10 @@ function montarViagens(registros) {
   viagens.forEach(v => { v.data = (v.chegada[0] || v.fim[0]).data; v.ts = (v.chegada[0] || v.fim[0]).ts; });
   return viagens;
 }
+
+/* Registro feito pelo controle automático (GPS do vFleets) */
+const ehGps = r => /^Automático \(GPS\)/.test(String(r && r.justificativa || ""));
+const tagGps = r => ehGps(r) ? '<span class="gps-tag" title="Registrado automaticamente pelo GPS">GPS</span>' : "";
 
 /* O registro que vale é o último enviado (o motorista pode ter corrigido) */
 function principal(regs) {
@@ -3674,7 +3681,7 @@ function sufixoDia(reg, diaBase) {
 function horaCaixa(rotulo, icone, regs, diaBase) {
   if (!regs.length) return `<div class="rh falta"><small>${ic(icone)}${rotulo}</small><b>--:--</b></div>`;
   const p = principal(regs);
-  return `<div class="rh"><small>${ic(icone)}${rotulo}</small><b>${esc(p.horario)}${sufixoDia(p, diaBase)}</b></div>`;
+  return `<div class="rh"><small>${ic(icone)}${rotulo}</small><b>${esc(p.horario)}${sufixoDia(p, diaBase)}${tagGps(p)}</b></div>`;
 }
 
 function cartaoRota(it, i, semAnim) {
@@ -3717,8 +3724,8 @@ function linhaRota(it) {
     <button class="hz-tl" style="--cor-st:${e.cor};--fundo-st:${e.fundo}" onclick="abrirRota('${esc(it.chave)}', '${esc(it.data)}')">
       <span class="c-data">${esc(it.data.slice(0, 5))}<small>${diaSemana(it.data)}</small></span>
       <span class="c-rot"><span class="rot-turno">${HZ_SIGLA[it.turno]}</span><span class="n" title="${esc(it.nome)}">${esc(it.nome)}</span></span>
-      <span class="c-h c-che ${c ? "" : "falta"}" data-r="Chegada">${c ? esc(c.horario) + sufixoDia(c, it.data) : "--:--"}</span>
-      <span class="c-h c-fim ${f ? "" : "falta"}" data-r="Finalização">${f ? esc(f.horario) + sufixoDia(f, it.data) : "--:--"}</span>
+      <span class="c-h c-che ${c ? "" : "falta"}" data-r="Chegada">${c ? esc(c.horario) + sufixoDia(c, it.data) + tagGps(c) : "--:--"}</span>
+      <span class="c-h c-fim ${f ? "" : "falta"}" data-r="Finalização">${f ? esc(f.horario) + sufixoDia(f, it.data) + tagGps(f) : "--:--"}</span>
       <span class="c-vm">${u ? esc([u.veiculo, u.motorista].filter(Boolean).join(" · ")) : ""}</span>
       <span class="rot-st">${e.rotulo}</span>
     </button>`;
@@ -3731,11 +3738,12 @@ function baixarHorarios() {
     const c = v && v.chegada.length ? principal(v.chegada) : null;
     const f = v && v.fim.length ? principal(v.fim) : null;
     const u = f || c;
-    return [it.data, it.turno, it.nome, c ? c.horario : "", c ? c.data : "", f ? f.horario : "", f ? f.data : "",
+    return [it.data, it.turno, it.nome, c ? c.horario : "", c ? c.data : "", c ? (ehGps(c) ? "GPS" : "Motorista") : "",
+      f ? f.horario : "", f ? f.data : "", f ? (ehGps(f) ? "GPS" : "Motorista") : "",
       u ? u.veiculo : "", u ? u.motorista : "", HZ_ESTADOS[it.estado].rotulo];
   });
   baixarCsv("horarios-roteiros_" + nomePeriodo(hz.de, hz.ate) + ".csv",
-    ["Data", "Turno", "Roteiro", "Chegada", "Data da chegada", "Finalização", "Data da finalização", "Veículo", "Motorista", "Situação"], linhas);
+    ["Data", "Turno", "Roteiro", "Chegada", "Data da chegada", "Origem da chegada", "Finalização", "Data da finalização", "Origem da finalização", "Veículo", "Motorista", "Situação"], linhas);
 }
 
 function regHtml(r, antigo) {
@@ -3743,10 +3751,10 @@ function regHtml(r, antigo) {
     <div class="reg ${antigo ? "antigo" : ""}">
       <div class="reg-hora">${esc(r.horario)}<small>${esc(r.data)}</small></div>
       <div class="reg-info">
-        <b>${esc(r.acaoTxt)}${antigo ? " (registro substituído)" : ""}</b>
+        <b>${esc(r.acaoTxt)}${tagGps(r)}${antigo ? " (registro substituído)" : ""}</b>
         <span>${ic("bus")} Veículo ${esc(r.veiculo) || "-"} · ${esc(r.motorista) || "-"}</span>
         <span>Registrado em ${esc(r.registradoEm) || "-"}</span>
-        ${r.justificativa ? `<span class="just">${esc(r.justificativa)}</span>` : ""}
+        ${r.justificativa ? `<span class="just ${ehGps(r) ? "gps" : ""}">${esc(r.justificativa)}</span>` : ""}
       </div>
     </div>`;
 }
@@ -4692,7 +4700,7 @@ function sepChave(t) {
 }
 /* tira sufixos como (T), (E), (2) e o que vier depois de uma barra */
 function sepLimpar(t) {
-  return String(t == null ? "" : t).replace(/[-‏﻿]/g, "").replace(/\([^)]*\)|\[[^\]]*\]/g, " ")
+  return String(t == null ? "" : t).replace(/[-]/g, "").replace(/\([^)]*\)|\[[^\]]*\]/g, " ")
     .replace(/\s*\/.*$/, "").replace(/\s+/g, " ").trim();
 }
 function sepFone9(t) {
